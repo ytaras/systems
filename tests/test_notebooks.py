@@ -19,11 +19,17 @@ class TestNotebooks(unittest.TestCase):
                     kernel_name="python3",
                     resources={"metadata": {"path": str(root)}},
                 ).execute()
-                self.assertTrue(
-                    any(
-                        "image/svg+xml" in output.get("data", {})
-                        for cell in notebook.cells
-                        for output in cell.get("outputs", [])
-                    ),
-                    "Notebook must render its Graphviz model",
-                )
+                diagrams = [
+                    output["data"]["text/vnd.mermaid"]
+                    for cell in notebook.cells
+                    for output in cell.get("outputs", [])
+                    if "text/vnd.mermaid" in output.get("data", {})
+                ]
+                self.assertTrue(diagrams, "Notebook must emit its Mermaid model")
+                for diagram in diagrams:
+                    self.assertTrue(diagram.startswith("flowchart LR\n"))
+                    self.assertIn("start:", diagram)
+                    self.assertIn("max:", diagram)
+                    self.assertIn("Rate(", diagram)
+                    self.assertIn("<br/>Rate(", diagram)
+                    self.assertIn("Conversion(", diagram)

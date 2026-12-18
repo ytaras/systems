@@ -87,6 +87,25 @@ However, it *is* illegal to initialize the same stock multiple times.
 
 This will throw an error, because you can't initialize `b` twice with different values!
 
+## Flow labels
+
+Add an optional label after the flow constructor using `: "label"`:
+
+    Prospect > Screen @ Conversion(0.5) : "Screening"
+    [Candidate] > Prospect @ Rate(Recruiters * 3) : "Candidate sourcing"
+
+Labels are non-empty, double-quoted JSON strings. Spaces, Unicode, punctuation
+and JSON escapes such as `\"` are supported. The formatter preserves labels.
+Labels are display-only: they do not name variables or change simulation behavior.
+Existing unlabeled flows remain valid.
+
+Mermaid and Graphviz diagrams show each stock's start and maximum formulas
+(including defaults `0` and `inf`), and each flow's label, kind and rate formula.
+Formulas are displayed as definitions, not evaluated against a simulation round.
+In Mermaid, stock references in flow formulas produce dashed influence arrows
+to a junction on the flow's solid transfer path. Repeated references produce one
+influence arrow per stock, including references inside nested expressions.
+
 ## Rates, Conversions and Leaks
 
 Each line specifies two nodes and the link between them. Links are described

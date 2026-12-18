@@ -67,6 +67,8 @@ class Formula:
             for kind, val in self.lexed[1]:
                 if kind == systems.lexer.TOKEN_REFERENCE:
                     refs.append(val)
+                elif kind == systems.lexer.TOKEN_FORMULA:
+                    refs.extend(Formula((kind, val)).references())
         return refs
 
     def compute(self, state=None):
@@ -131,10 +133,11 @@ class Stock(object):
 
 
 class Flow(object):
-    def __init__(self, source, destination, rate):
+    def __init__(self, source, destination, rate, label=None):
         self.source = source
         self.destination = destination
         self.rate = rate
+        self.label = label
         self.rate.validate_source(self.source)
 
     def change(self, state, source_state, dest_state):

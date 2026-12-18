@@ -91,7 +91,8 @@ Run tests via:
 
 This runs unit tests, all five valid example models (simulation, HTML and
 Graphviz SVG rendering), and every notebook cell in fresh Python kernels.
-Notebook outputs are verified in memory without rewriting the saved notebooks.
+Notebook execution and Mermaid diagram outputs are verified in memory without
+rewriting the saved notebooks.
 The notebook dependency group is installed automatically; Devbox provides `dot`.
 Intentionally invalid example fixtures are not part of the valid-model smoke tests.
 Inside a Devbox shell, run `make test` or:
@@ -131,9 +132,32 @@ Follow the local development steps above, then run:
 Or run `devbox run notebooks` without entering a shell.
 
 The notebook group includes JupyterLab, pandas, matplotlib, Bokeh and its
-JupyterLab extension. The Graphviz
-system executable (`dot`) is needed for rendering images, but not for generating
-DOT text with `systems-viz`.
+JupyterLab extension. Notebooks display flow diagrams with JupyterLab's built-in
+Mermaid renderer, without requiring `dot`:
+
+```python
+from IPython.display import display
+from systems.viz import as_mermaid
+
+display({"text/vnd.mermaid": as_mermaid(model)}, raw=True)
+```
+
+`as_mermaid(model)` returns a left-to-right flowchart with stock names, start/max
+formulas and directed flows labeled with their kind and rate formula. Add an
+optional display-only flow label in the DSL:
+
+    Prospect > Screen @ Conversion(0.5) : "Screening"
+
+When a flow formula references stocks, Mermaid adds a small junction on its
+transfer path. Dashed arrows from the referenced stocks point to that junction,
+showing influence without implying stock transfer. Nested references are included;
+constant flows remain direct arrows.
+
+Both Mermaid and `as_dot(model)` show these labels alongside the rate definition,
+without evaluating formulas or changing simulation behavior. Labels are non-empty,
+double-quoted JSON strings; existing unlabeled flows work unchanged.
+Graphviz remains available
+for `systems-viz` and SVG rendering in the example tests.
 
 
 

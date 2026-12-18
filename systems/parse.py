@@ -60,7 +60,7 @@ def parse_stock(model, txt):
 
 
 def build_flow(model, src, dest, token):
-    _, class_str, params_token = token
+    _, class_str, params_token, label = token
     _, params = params_token
 
     rate_class = None
@@ -75,7 +75,7 @@ def build_flow(model, src, dest, token):
         raise UnknownFlowType(class_str)
 
     rate = rate_class(*params)
-    return model.flow(src, dest, rate)
+    return model.flow(src, dest, rate, label=label)
 
 
 def parse_flow(model, src, dest, txt):

@@ -267,6 +267,56 @@ class TestParseFlow(unittest.TestCase):
         self.assertIn("@ Rate(0.5)", formatted)
         self.assertEqual(9.5, parse.parse(formatted).run(1)[-1]["Source"])
 
+    def test_flow_labels(self):
+        for constructor in ("Rate(2)", "Conversion(0.5)", "Leak(0.5)"):
+            with self.subTest(constructor=constructor):
+                spec = f"Source(10) > Destination @ {constructor}"
+                labeled = spec + ' : "Hiring: stage > 1 # α \\"quoted\\""'
+                model = parse.parse(labeled)
+                self.assertEqual('Hiring: stage > 1 # α "quoted"', model.flows[0].label)
+                self.assertEqual(parse.parse(spec).run(2), model.run(2))
+                formatted = systems.lexer.readable(systems.lexer.lex(labeled))
+                self.assertEqual(
+                    model.flows[0].label, parse.parse(formatted).flows[0].label
+                )
+                self.assertIsNone(parse.parse(spec).flows[0].label)
+                direct = parse.parse_flow(
+                    model,
+                    model.flows[0].source,
+                    model.flows[0].destination,
+                    constructor + ' : "Direct label"',
+                )
+                self.assertEqual("Direct label", direct.label)
+
+    def test_labeled_nested_formula_formatting(self):
+        spec = 'Source(100) > Destination @ Rate(2 * (3 + 4)) : "Nested rate"'
+        formatted = systems.lexer.readable(systems.lexer.lex(spec))
+        self.assertIn("Rate(2 * (3 + 4))", formatted)
+        self.assertEqual(14, parse.parse(formatted).flows[0].rate.formula.compute())
+
+    def test_invalid_flow_labels(self):
+        for label in (
+            "",
+            "Hiring",
+            "'Hiring'",
+            '""',
+            '"   "',
+            "42",
+            "null",
+            "[]",
+            "{}",
+            '"unfinished',
+            '"Hiring" extra',
+            '"a" : "b"',
+        ):
+            with self.subTest(label=label):
+                with self.assertRaisesRegex(
+                    systems.errors.ParseException, "flow label must be"
+                ):
+                    parse.parse(
+                        f"Source > Destination @ Rate(2) : {label}", tracebacks=False
+                    )
+
     def test_invalid_flows(self):
         m = systems.models.Model("TestParseStock")
         source = m.stock("source")

@@ -1,3 +1,4 @@
+import json
 import pprint
 import re
 import sys
@@ -121,6 +122,20 @@ def lex_stock(txt):
 
 def lex_flow(txt):
     txt = txt.strip()
+    txt, separator, label_text = txt.partition(":")
+    txt = txt.strip()
+    label = None
+    if separator:
+        try:
+            label = json.loads(label_text)
+        except ValueError as error:
+            raise systems.errors.ParseException(
+                "flow label must be a non-empty double-quoted string after ':'"
+            ) from error
+        if not isinstance(label, str) or not label.strip():
+            raise systems.errors.ParseException(
+                "flow label must be a non-empty double-quoted string after ':'"
+            )
 
     match = re.match(LEGAL_STOCK_NAME, txt)
     if (
@@ -128,7 +143,7 @@ def lex_flow(txt):
         and txt[len(match.group(0)) :].startswith(START_PARAMETER_SET)
         and txt.endswith(END_PARAMETER_SET)
     ):
-        return lex_caller(TOKEN_FLOW, txt)
+        return (*lex_caller(TOKEN_FLOW, txt), label)
     raise systems.errors.ParseException(
         f"flow {txt!r} must use Rate(...), Conversion(...), or Leak(...)"
     )
@@ -184,7 +199,10 @@ def lex(txt):
             line = []
             parsing = TOKEN_STOCK
             char_buff = WHITESPACE
-        elif c in (WHITESPACE, FLOW_DIRECTION) and not parsing == TOKEN_COMMENT:
+        elif c in (WHITESPACE, FLOW_DIRECTION) and parsing not in (
+            TOKEN_COMMENT,
+            TOKEN_FLOW,
+        ):
             continue
         else:
             char_buff += c
@@ -202,7 +220,10 @@ def readable(token, class_str=None):
         lines = token[1]
         return "\n".join([readable(x) for x in lines])
     elif kind == TOKEN_FORMULA:
-        return " ".join([readable(x) for x in token[1]])
+        return " ".join(
+            f"({readable(x)})" if x[0] == TOKEN_FORMULA else readable(x)
+            for x in token[1]
+        )
     elif kind == TOKEN_LINE:
         line_tokens = token[2]
         return " ".join([readable(x) for x in line_tokens])
@@ -226,7 +247,13 @@ def readable(token, class_str=None):
         return "(%s)" % joined_params
     elif kind == TOKEN_STOCK_INFINITE:
         return START_INFINITE_STOCK + token[1] + END_INFINITE_STOCK
-    elif kind in [TOKEN_STOCK, TOKEN_FLOW]:
+    elif kind == TOKEN_FLOW:
+        _, class_str, params, label = token
+        suffix = (
+            f" : {json.dumps(label, ensure_ascii=False)}" if label is not None else ""
+        )
+        return f"{class_str}{readable(params, class_str)}{suffix}"
+    elif kind == TOKEN_STOCK:
         _, class_str, params = token
         return "%s%s" % (class_str, readable(params, class_str))
     else:

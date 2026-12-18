@@ -127,6 +127,10 @@ class TestModels(unittest.TestCase):
 
 
 class TestFormula(unittest.TestCase):
+    def test_nested_references(self):
+        formula = systems.models.Formula("a * (b + (c * b))")
+        self.assertEqual(["a", "b", "c", "b"], formula.references())
+
     def test_simple_formulas(self):
         cases = [
             ("0", 0),
