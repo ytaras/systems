@@ -12,6 +12,7 @@
       "test":      "uv run --locked --group notebooks python -m unittest discover -s tests -v",
       "lint":      "uv run --locked ruff check .",
       "format":    "uv run --locked ruff format .",
+      "pre-commit": ["uv run --locked ruff check .", "uv run --locked ruff format --check ."],
       "check":     ["uv run --locked ruff check .", "uv run --locked ruff format --check .", "uv run --locked --group notebooks python -m unittest discover -s tests -v"],
       "notebooks": "uv run --locked --group notebooks jupyter lab"
     }

@@ -105,6 +105,10 @@ Formulas are displayed as definitions, not evaluated against a simulation round.
 In Mermaid, stock references in flow formulas produce dashed influence arrows
 to a junction on the flow's solid transfer path. Repeated references produce one
 influence arrow per stock, including references inside nested expressions.
+The Bokeh renderer uses the same junctions and dependencies, with blue transfer
+arrows and dashed amber influence arrows.
+Graphviz's `dot` engine positions the Bokeh stocks, junctions and labels and routes
+the edges; influence edges do not constrain transfer ranks.
 
 ## Rates, Conversions and Leaks
 

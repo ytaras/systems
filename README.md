@@ -91,7 +91,7 @@ Run tests via:
 
 This runs unit tests, all five valid example models (simulation, HTML and
 Graphviz SVG rendering), and every notebook cell in fresh Python kernels.
-Notebook execution and Mermaid diagram outputs are verified in memory without
+Notebook execution and Mermaid/Bokeh diagram outputs are verified in memory without
 rewriting the saved notebooks.
 The notebook dependency group is installed automatically; Devbox provides `dot`.
 Intentionally invalid example fixtures are not part of the valid-model smoke tests.
@@ -109,6 +109,15 @@ Ruff handles linting, import sorting and formatting, including the notebooks:
 test suite, including examples and notebooks.
 Inside a Devbox shell, the equivalent Make targets are `make lint`,
 `make format` and `make check`.
+
+Enable the repository's Ruff pre-commit hook once per clone:
+
+    git config --local core.hooksPath .githooks
+
+The hook runs lint and formatting checks against the working tree, including
+notebooks, without modifying files. Devbox must be available on your `PATH`.
+Run it manually with `devbox run pre-commit`; run `devbox run format` to fix
+formatting before committing.
 
 Or run a single test via:
 
@@ -158,6 +167,28 @@ without evaluating formulas or changing simulation behavior. Labels are non-empt
 double-quoted JSON strings; existing unlabeled flows work unchanged.
 Graphviz remains available
 for `systems-viz` and SVG rendering in the example tests.
+
+For an interactive version with the same labels, values and influence junctions:
+
+```python
+from bokeh.plotting import output_notebook, show
+from systems.viz import as_bokeh
+
+output_notebook()
+show(as_bokeh(model))
+```
+
+`as_bokeh(model)` returns a Bokeh figure with stock cards, curved blue transfers,
+dashed amber influences, hover details, zoom and pan. It uses the existing notebook
+dependency group and Graphviz's `dot` executable (provided by Devbox) to calculate
+stock and junction positions, label spacing and curved edge routes. Its
+left-to-right layout follows transfers; influence arrows do not constrain ranks.
+Loops and parallel flows are routed by Graphviz. Dense graphs may still have crossings.
+Stock cards have padded labels; long flow definitions wrap without changing their
+hover text. The initial view preserves Graphviz's proportions and scales label
+fonts to fit the diagram, rather than stretching cards to fill the canvas.
+It can also be saved as standalone HTML with Bokeh's `file_html` or `save`
+functions; viewing that HTML does not require Graphviz.
 
 
 

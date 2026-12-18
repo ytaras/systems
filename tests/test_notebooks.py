@@ -19,6 +19,14 @@ class TestNotebooks(unittest.TestCase):
                     kernel_name="python3",
                     resources={"metadata": {"path": str(root)}},
                 ).execute()
+                self.assertTrue(
+                    any(
+                        "application/vnd.bokehjs_exec.v0+json" in output.get("data", {})
+                        for cell in notebook.cells
+                        for output in cell.get("outputs", [])
+                    ),
+                    "Notebook must emit its Bokeh diagram",
+                )
                 diagrams = [
                     output["data"]["text/vnd.mermaid"]
                     for cell in notebook.cells
