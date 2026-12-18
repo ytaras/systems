@@ -6,11 +6,12 @@ systems, you may want to consider the classes in systems.simple
 instead, which don't require you to create so many Formula
 instances for parameters.
 """
+
 import math
 
-from systems.errors import IllegalSourceStock, InvalidFormula
-import systems.lexer
 import systems.algos
+import systems.lexer
+from systems.errors import IllegalSourceStock, InvalidFormula
 
 DEFAULT_MAXIMUM = float("+inf")
 
@@ -37,17 +38,23 @@ class Formula:
         if type(self.lexed) in (list, tuple):
             tokens = self.lexed[1]
             if len(tokens) == 0:
-                raise InvalidFormula(self, "formula is empty. must specify a number or a reference")
+                raise InvalidFormula(
+                    self, "formula is empty. must specify a number or a reference"
+                )
 
             prev_kind = None
             for kind, val in tokens:
                 if kind == systems.lexer.TOKEN_OP:
-                    if prev_kind == None:
+                    if prev_kind is None:
                         raise InvalidFormula(self, "can't start with an operation")
-                    elif prev_kind ==  systems.lexer.TOKEN_OP:
-                        raise InvalidFormula(self, "operation can't be preceeded by an operation")
+                    elif prev_kind == systems.lexer.TOKEN_OP:
+                        raise InvalidFormula(
+                            self, "operation can't be preceeded by an operation"
+                        )
                 elif prev_kind not in [None, systems.lexer.TOKEN_OP]:
-                    raise InvalidFormula(self, "must have an operation between values or references")
+                    raise InvalidFormula(
+                        self, "must have an operation between values or references"
+                    )
 
                 prev_kind = kind
             if prev_kind == systems.lexer.TOKEN_OP:
@@ -79,8 +86,8 @@ class Formula:
             if kind == systems.lexer.TOKEN_WHOLE:
                 val = int(val_str)
             elif kind == systems.lexer.TOKEN_INFINITY:
-                val = float('+inf')
-            elif kind  == systems.lexer.TOKEN_DECIMAL:
+                val = float("+inf")
+            elif kind == systems.lexer.TOKEN_DECIMAL:
                 val = float(val_str)
             elif kind == systems.lexer.TOKEN_REFERENCE:
                 val = state[val_str]
@@ -91,13 +98,13 @@ class Formula:
 
             if acc is None:
                 acc = val
-            elif op == '/':
+            elif op == "/":
                 acc = acc / val
-            elif op == '*':
+            elif op == "*":
                 acc = acc * val
-            elif op == '+':
+            elif op == "+":
                 acc = acc + val
-            elif op == '-':
+            elif op == "-":
                 acc = acc - val
 
         if acc:
@@ -132,13 +139,17 @@ class Flow(object):
 
     def change(self, state, source_state, dest_state):
         capacity = self.destination.maximum.compute(state)
-        if dest_state != float('+inf'):
+        if dest_state != float("+inf"):
             capacity -= dest_state
         return self.rate.calculate(state, source_state, dest_state, capacity)
 
     def __repr__(self):
-        return "%s(%s to %s at %s)" % (self.__class__.__name__,
-                                       self.source, self.destination, self.rate)
+        return "%s(%s to %s at %s)" % (
+            self.__class__.__name__,
+            self.source,
+            self.destination,
+            self.rate,
+        )
 
 
 class Rate(object):
@@ -213,7 +224,9 @@ class State(object):
         for flow in reversed(self.model.flows):
             source_state = self.state[flow.source.name]
             destination_state = self.state[flow.destination.name]
-            rem_change, add_change = flow.change(self.state, source_state, destination_state)
+            rem_change, add_change = flow.change(
+                self.state, source_state, destination_state
+            )
             self.state[flow.source.name] -= rem_change
             deferred.append((flow.destination.name, add_change))
 
@@ -274,7 +287,9 @@ class Model(object):
                 outward_refs[stock.name].append(ref)
                 inward_refs[ref].append(stock.name)
 
-        has_cycle, cycles, initial_path = systems.algos.find_cycles(inward_refs, outward_refs)
+        has_cycle, cycles, initial_path = systems.algos.find_cycles(
+            inward_refs, outward_refs
+        )
         if has_cycle:
             raise systems.errors.CircularReferences(cycles, outward_refs)
         self.initial_path = initial_path
@@ -296,7 +311,9 @@ class Model(object):
             refs += [(flow.rate.formula, x) for x in flow.rate.formula.references()]
         for formula, ref in refs:
             if ref not in stocks:
-                raise InvalidFormula(formula, "reference to non-existant stock '%s'" % ref)
+                raise InvalidFormula(
+                    formula, "reference to non-existant stock '%s'" % ref
+                )
 
     def run(self, rounds=10):
         self.validate()
@@ -325,7 +342,7 @@ class Model(object):
         rows += ["</tbody>", "</table>"]
         return "\n".join(rows)
 
-    def render(self, results, sep='\t', pad=True):
+    def render(self, results, sep="\t", pad=True):
         "Render results to string from Model run."
         lines = []
 
@@ -355,7 +372,6 @@ def main():
     offers = m.stock("Offers")
     hires = m.stock("Hires")
 
-    r = Rate(1)
     m.flow(candidates, screens, Rate(2))
     m.flow(screens, onsites, Conversion(0.5))
     m.flow(onsites, offers, Conversion(0.5))

@@ -1,11 +1,16 @@
-import re
+import argparse
 import sys
 import traceback
-import argparse
 
-import systems.models
 import systems.lexer as lexer
-from systems.errors import ParseException, ParseError, UnknownFlowType, ConflictingValues, DeferLineInfo
+import systems.models
+from systems.errors import (
+    ConflictingValues,
+    DeferLineInfo,
+    ParseError,
+    ParseException,
+    UnknownFlowType,
+)
 
 
 def build_stock(model, token_tuple):
@@ -29,12 +34,18 @@ def build_stock(model, token_tuple):
     exists = model.get_stock(name)
     if exists:
         if initial.lexed != default_initial.lexed:
-            if exists.initial.lexed != initial.lexed and exists.initial.lexed == default_initial.lexed:
+            if (
+                exists.initial.lexed != initial.lexed
+                and exists.initial.lexed == default_initial.lexed
+            ):
                 exists.initial = initial
             else:
                 raise ConflictingValues(name, exists.initial, initial)
         if maximum.lexed != default_maximum.lexed:
-            if exists.maximum.lexed != maximum.lexed and exists.maximum.lexed == default_maximum.lexed:
+            if (
+                exists.maximum.lexed != maximum.lexed
+                and exists.maximum.lexed == default_maximum.lexed
+            ):
                 exists.maximum = maximum
             else:
                 raise ConflictingValues(name, exists.maximum, maximum)
@@ -60,7 +71,7 @@ def build_flow(model, src, dest, token):
         rate_class = systems.models.Conversion
     elif class_str == "rate":
         rate_class = systems.models.Rate
-    elif class_str == '':
+    elif class_str == "":
         if len(params[0][1]) == 1 and params[0][1][0][0] == lexer.TOKEN_DECIMAL:
             rate_class = systems.models.Conversion
         else:
@@ -79,9 +90,6 @@ def parse_flow(model, src, dest, txt):
 
 def parse(txt, tracebacks=True):
     m = systems.models.Model("Parsed")
-    stocks = []
-    by_name = {}
-    flows = []
 
     _, tokens = lexer.lex(txt)
     for token in tokens:
@@ -115,12 +123,13 @@ def parse(txt, tracebacks=True):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument(
-        '-r',
-        '--rounds',
+        "-r",
+        "--rounds",
         type=int,
         help="number of rounds to run evaluation",
-        default=10)
-    p.add_argument('--csv', action='store_true', default=False)
+        default=10,
+    )
+    p.add_argument("--csv", action="store_true", default=False)
     args = p.parse_args()
 
     txt = sys.stdin.read()
@@ -134,8 +143,8 @@ def main():
     results = model.run(rounds=args.rounds)
     kwargs = {}
     if args.csv:
-        kwargs['sep'] = ','
-        kwargs['pad'] = False
+        kwargs["sep"] = ","
+        kwargs["pad"] = False
     print(model.render(results, **kwargs))
 
 

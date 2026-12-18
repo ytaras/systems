@@ -9,22 +9,28 @@ class SystemsException(Exception):
 
 class ParseException(SystemsException):
     "Base class for parse exceptions."
+
     pass
 
 
 class IllegalSystemException(SystemsException):
     "Base class for illegal system configurations."
+
     pass
 
 
 class IllegalStockName(SystemsException):
     "Illegal stock name specified."
+
     def __init__(self, name, allowed):
         self.name = name
         self.allowed = allowed
 
     def __str__(self):
-        return "name '%s' is not a legal stock name, must be of format %s" % (self.name, self.allowed)
+        return "name '%s' is not a legal stock name, must be of format %s" % (
+            self.name,
+            self.allowed,
+        )
 
 
 class IllegalSourceStock(IllegalSystemException):
@@ -36,10 +42,14 @@ class IllegalSourceStock(IllegalSystemException):
 
     def __str__(self):
         return "stock '%s' can be used as source for rate '%s'" % (
-            self.source, self.rate)
+            self.source,
+            self.rate,
+        )
+
 
 class FormulaError(IllegalSystemException):
     "Parent class for formula exceptions."
+
     def __init__(self, formula):
         self.formula = formula
 
@@ -74,7 +84,7 @@ class ParseError(ParseException):
         self.exception = exception
 
     def __str__(self):
-        s = "line %s could not be parsed: \"%s\"" % (self.line_number, self.line)
+        s = 'line %s could not be parsed: "%s"' % (self.line_number, self.line)
         if self.exception is not None:
             s += "\n" + str(self.exception)
         return s
@@ -91,8 +101,10 @@ class InvalidParameters(DeferLineInfo):
 
     def __str__(self):
         return "line %s specifies invalid parameters '%s': \"%s\"" % (
-            self.line_number, self.txt, self.line)
-
+            self.line_number,
+            self.txt,
+            self.line,
+        )
 
 
 class ConflictingValues(DeferLineInfo):
@@ -106,10 +118,19 @@ class ConflictingValues(DeferLineInfo):
 
     def __str__(self):
         if self.line_number or self.line:
-            return "line %s initializes %s with conflict value %s (was %s): \"%s\"" % (
-                self.line_number, self.name, self.second, self.first, self.line)
+            return 'line %s initializes %s with conflict value %s (was %s): "%s"' % (
+                self.line_number,
+                self.name,
+                self.second,
+                self.first,
+                self.line,
+            )
         else:
-            return "'%s' initialized with conflicting value %s (was %s)" % (self.name, self.second, self.first)
+            return "'%s' initialized with conflicting value %s (was %s)" % (
+                self.name,
+                self.second,
+                self.first,
+            )
 
 
 class UnknownFlowType(DeferLineInfo):
@@ -120,5 +141,8 @@ class UnknownFlowType(DeferLineInfo):
         self.flow_type = flow_type
 
     def __str__(self):
-        return "line %s has invalid flow type \"%s\": \"%s\"" % (
-            self.line_number, self.flow_type, self.line)
+        return 'line %s has invalid flow type "%s": "%s"' % (
+            self.line_number,
+            self.flow_type,
+            self.line,
+        )

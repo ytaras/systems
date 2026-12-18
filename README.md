@@ -21,7 +21,7 @@ such as:
 
 You can then evaluate your system (use `--csv` for an importable format):
 
-    cat tmp.txt | systems-run -r 3
+    uv run systems-run -r 3 < tmp.txt
 
             Start   Middle  End
     0       10      0       0
@@ -57,25 +57,53 @@ such as the examples in [`lethain/eng-strategy-models`](https://github.com/letha
 
 ## Installation
 
-To install via PyPi:
+Requires Python 3.15 or newer. Local development uses Python 3.15.2,
+the newest stable version currently available through Devbox's uv.
 
-    pip install systems
+For a complete local environment, install
+[Devbox](https://www.jetify.com/docs/devbox/installing_devbox/) and run:
+
+    devbox shell
+    uv sync --locked
+
+Devbox provides `uv` and Graphviz (`dot`), with package versions locked in
+`devbox.lock`. Alternatively, install
+[uv](https://docs.astral.sh/uv/getting-started/installation/) directly; generating
+DOT text does not require the system Graphviz executable.
+
+To install the command-line tools from this fork:
+
+    uv tool install git+https://github.com/ytaras/systems.git
 
 To install for local development:
 
-    git clone https://github.com/lethain/systems.git
+    gh repo clone ytaras/systems
     cd systems
-    python3 -m venv ./env
-    source ./env/bin/activate
-    python setup.py develop
+    uv sync --locked
+
+`uv sync` installs the project in editable mode into `.venv` and uses `uv.lock`
+for reproducible dependencies. No environment activation is needed; prefix
+commands with `uv run` (for example, `uv run systems-run -r 3 < examples/hiring.txt`).
 
 Run tests via:
 
-    python3 -m unittest tests/test_*.py
+    uv run --locked python -m unittest discover -s tests -v
+
+Or run `devbox run test` without entering a shell.
+
+Ruff handles linting, import sorting and formatting, including the notebooks:
+
+    devbox run lint
+    devbox run format
+    devbox run check
+
+`check` runs lint, checks formatting without modifying files, and runs tests.
+Inside a Devbox shell, the equivalent Make targets are `make lint`,
+`make format` and `make check`.
 
 Or run a single test via:
 
-    python3 tests/test_parse.py TestParse.test_parse_complex_formula
+    uv run --locked python -m unittest discover -s tests -k test_parse_complex_formula -v
 
 Please open an Github issue if you run into any problems!
 
@@ -83,13 +111,21 @@ Please open an Github issue if you run into any problems!
 
 Likely the easiest way to iterate on a model is within a Jupyter notebook.
 See an [example notebook here](./notebooks/hiring.ipynb).
-To install, follow the installation steps above, and followed by:
+Follow the local development steps above, then run:
 
-    # install graphviz
-    brew install graphviz
+    # enter the environment with uv and Graphviz
+    devbox shell
 
-    # install these additional python packages
-    pip install jupyter pandas matplotlib
+    # install the optional notebook environment
+    uv sync --locked --group notebooks
+    uv run --locked --group notebooks jupyter lab
+
+Or run `devbox run notebooks` without entering a shell.
+
+The notebook group includes JupyterLab, pandas, matplotlib, Bokeh and its
+JupyterLab extension. The Graphviz
+system executable (`dot`) is needed for rendering images, but not for generating
+DOT text with `systems-viz`.
 
 
 
@@ -100,7 +136,7 @@ systems/
 
 `systems-run` is used to run models:
 
-    $ cat examples/hiring.txt | systems-run -r 3
+    $ uv run systems-run -r 3 < examples/hiring.txt
     PhoneScreens    Onsites Offers  Hires   Employees       Departures
     0       0               0       0       0       5               0
     1       25              0       0       0       5               0
@@ -109,7 +145,7 @@ systems/
 
 `systems-viz` is used to visualize models into [Graphviz](https://www.graphviz.org/):
 
-    $ cat examples/hiring.txt | systems-viz
+    $ uv run systems-viz < examples/hiring.txt
     // Parsed
     digraph {
       rankdir=LR
@@ -120,15 +156,15 @@ systems/
 
 Typically you'll pipe the output of `systems-viz` into `dot`, for example
 
-    $ cat examples/hiring.txt | systems-viz | dot -Tpng -o tmp.png
+    $ uv run systems-viz < examples/hiring.txt | dot -Tpng -o tmp.png
 
-`systems-format` reads in a model, tokenizes it and formats the tokens
+`systems-fmt` reads in a model, tokenizes it and formats the tokens
 into properly formatted results. This is similar to `gofmt`, and could
 be used for ensuring a consistent house formatting style for your diagrams.
 (It was primarily implemented to support generating human readable error
 messages instead of surfacing the tokens to humans when errors arise.)
 
-    $ cat examples/hiring.txt | systems-fmt
+    $ uv run systems-fmt < examples/hiring.txt
     [Candidates] > PhoneScreens @ 25
     PhoneScreens > Onsites @ 0.5
     # etc etc
@@ -138,7 +174,7 @@ This is typically most useful when you're extending the lexer
 to support new types of functionality, but can also be useful
 for other kinds of debugging:
 
-    $ cat examples/hiring.txt | systems-lex
+    $ uv run systems-lex < examples/hiring.txt
     ('lines',
        [('line',
          1,
@@ -162,26 +198,23 @@ for other kinds of debugging:
 The parser will do its best to give you a useful error message.
 For example, if you're missing delimiters:
 
-    cat examples/no_delim.txt | systems-run
+    uv run systems-run < examples/no_delim.txt
     line 1 is missing delimiter '>': "[a] < b @ 25"
 
 At worst, it will give you the line number and line that is
 creating an issue:
 
-    cat examples/invalid_flow.txt | systems-run
+    uv run systems-run < examples/invalid_flow.txt
     line 1 could not be parsed: "a > b @ 0..2"
 
 ## Uploading distribution
 
-If you are trying to install this on PyPi, the steps are roughly:
+Build a source distribution and wheel locally:
 
-    python3 -m pip install --user --upgrade pip
-    python3 -m pip install --user --upgrade wheel
-    python3 -m pip install --user --upgrade twine
-    python3 setup.py sdist bdist_wheel
-    twine upload --repository-url https://upload.pypi.org/legacy/ dist/*
+    uv build
 
-That should more or less work. :)
+Publishing is a separate, authenticated action. Do not publish this fork under
+the upstream PyPI package name without the package owner's authorization.
 
 
 

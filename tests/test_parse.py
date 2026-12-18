@@ -1,14 +1,17 @@
 "Test parse.py"
+
 import unittest
 
-import systems.parse as parse
 import systems.errors
+import systems.models
+import systems.parse as parse
 
 # remove these explicit imports
-from systems.errors import ParseError, UnknownFlowType, ConflictingValues, InvalidFormula
-
-import systems.models
-
+from systems.errors import (
+    ConflictingValues,
+    InvalidFormula,
+    UnknownFlowType,
+)
 
 EXAMPLE_FULL = """
 # ignore this comment
@@ -28,11 +31,11 @@ b(0, 5) > c(0, 10) @ 5
 class TestParse(unittest.TestCase):
     def test_parse(self):
         model = parse.parse(EXAMPLE_FULL)
-        stock_names = ['a', 'b', 'c', 'd', 'e']
+        stock_names = ["a", "b", "c", "d", "e"]
         values = {
-            'a': float('+inf'),
-            'b': 0,
-            'e': float('+inf'),
+            "a": float("+inf"),
+            "b": 0,
+            "e": float("+inf"),
         }
         for stock_name in stock_names:
             stock = model.get_stock(stock_name)
@@ -49,9 +52,9 @@ class TestParse(unittest.TestCase):
         Started > Finished   @ Developers"""
         model = parse.parse(spec)
 
-        names = ['Hires', 'Developers', 'Ideas', 'Projects', 'Started', 'Finished']
+        names = ["Hires", "Developers", "Ideas", "Projects", "Started", "Finished"]
         for name in names:
-            self.assertEquals(name, model.get_stock(name).name)
+            self.assertEqual(name, model.get_stock(name).name)
 
         results = model.run(rounds=10)
         for row in results:
@@ -62,8 +65,8 @@ class TestParse(unittest.TestCase):
         model = parse.parse(EXAMPLE_MAXIMUM)
         results = model.run(rounds=4)
         final = results[-1]
-        self.assertEqual(5, final['b'])
-        self.assertEqual(10, final['c'])
+        self.assertEqual(5, final["b"])
+        self.assertEqual(10, final["c"])
 
     def test_parsing_infinity(self):
         txt = """
@@ -73,8 +76,8 @@ class TestParse(unittest.TestCase):
         model = parse.parse(txt)
         results = model.run(rounds=5)
         final = results[-1]
-        self.assertEqual(50, final['pi_a'])
-        self.assertEqual(30, final['pi_b'])
+        self.assertEqual(50, final["pi_a"])
+        self.assertEqual(30, final["pi_b"])
 
     def test_parse_invalid_int_or_float(self):
         txt = """
@@ -83,7 +86,7 @@ class TestParse(unittest.TestCase):
         [a] > b @ hi
 
         """
-        with self.assertRaises(InvalidFormula) as pe:
+        with self.assertRaises(InvalidFormula):
             m = parse.parse(txt)
             m.run()
 
@@ -108,10 +111,10 @@ class TestParse(unittest.TestCase):
         m = parse.parse(txt)
         results = m.run()
         final = results[0]
-        self.assertEqual(100, final['A'])
-        self.assertEqual(100, final['B'])
-        self.assertEqual(300, final['C'])
-        self.assertEqual(30000, final['D'])
+        self.assertEqual(100, final["A"])
+        self.assertEqual(100, final["B"])
+        self.assertEqual(300, final["C"])
+        self.assertEqual(30000, final["D"])
 
     def test_parens(self):
         txt = """
@@ -123,10 +126,10 @@ class TestParse(unittest.TestCase):
         m = parse.parse(txt)
         results = m.run()
         final = results[0]
-        self.assertEqual(5, final['A'])
-        self.assertEqual(10, final['B'])
-        self.assertEqual(7.5, final['C'])
-        self.assertEqual(40, final['D'])
+        self.assertEqual(5, final["A"])
+        self.assertEqual(10, final["B"])
+        self.assertEqual(7.5, final["C"])
+        self.assertEqual(40, final["D"])
 
     def test_conflicting_stock_values(self):
         txt = """
@@ -134,8 +137,8 @@ class TestParse(unittest.TestCase):
         b > a(5) @ 2
         """
         with self.assertRaises(ConflictingValues) as cv:
-            m = parse.parse(txt, tracebacks=False)
-        self.assertEqual('a', cv.exception.name)
+            parse.parse(txt, tracebacks=False)
+        self.assertEqual("a", cv.exception.name)
         self.assertEqual(10, cv.exception.first.compute())
         self.assertEqual(5, cv.exception.second.compute())
 
@@ -151,10 +154,10 @@ class TestParse(unittest.TestCase):
         m = parse.parse(txt)
         m.run()
 
-        self.assertEqual(0, m.get_stock('a').initial.compute())
-        self.assertEqual(2, m.get_stock('b').initial.compute())
-        self.assertEqual(3, m.get_stock('c').initial.compute())
-        self.assertEqual(5, m.get_stock('c').maximum.compute())
+        self.assertEqual(0, m.get_stock("a").initial.compute())
+        self.assertEqual(2, m.get_stock("b").initial.compute())
+        self.assertEqual(3, m.get_stock("c").initial.compute())
+        self.assertEqual(5, m.get_stock("c").maximum.compute())
 
 
 class TestParseStock(unittest.TestCase):
@@ -172,7 +175,7 @@ class TestParseStock(unittest.TestCase):
             ("test(200) ", "test", 200, float("+inf")),
             ("test(0, 10) ", "test", 0, 10),
             ("test(10, 10) ", "test", 10, 10),
-            ("test(10, 20) ", "test", 10, 20)
+            ("test(10, 20) ", "test", 10, 20),
         ]
         for txt, name, val, maximum in opts:
             m = systems.models.Model("TestParseStock")
@@ -182,16 +185,17 @@ class TestParseStock(unittest.TestCase):
             self.assertEqual(maximum, stock.maximum.compute())
 
     def test_illegal_names(self):
-        legal = ['A', 'a', 'Best', 'Hiring', 'a1', 'A0', 'A_1']
-        illegal = ['1', '1a', 'a-', 'A-','A+', 'A 3']
+        legal = ["A", "a", "Best", "Hiring", "a1", "A0", "A_1"]
+        illegal = ["1", "1a", "a-", "A-", "A+", "A 3"]
         for name in legal:
             m = systems.models.Model("TestParseStock")
             stock = parse.parse_stock(m, name)
+            self.assertEqual(name, stock.name)
 
         for name in illegal:
             m = systems.models.Model("TestParseStock")
             with self.assertRaises(systems.errors.IllegalStockName):
-                stock = parse.parse_stock(m, name)
+                parse.parse_stock(m, name)
 
 
 class TestParseFlow(unittest.TestCase):

@@ -1,10 +1,11 @@
 "Test systems.py"
+
 import unittest
 
-from systems.errors import IllegalSourceStock
+import systems.lexer
 import systems.models
 import systems.parse
-import systems.lexer
+from systems.errors import IllegalSourceStock
 
 
 class TestModels(unittest.TestCase):
@@ -17,7 +18,7 @@ class TestModels(unittest.TestCase):
         results = m.run()
         for i, result in enumerate(results):
             if i > b_max:
-                self.assertEqual(b_max, result['b'])
+                self.assertEqual(b_max, result["b"])
 
     def test_illegal_conversion_leak_source(self):
         "You can't apply a Conversion or Leak to an infinite stock."
@@ -32,7 +33,11 @@ class TestModels(unittest.TestCase):
 
     def test_infinite_destination_stock(self):
         "Should allow infinite stocks as destinations stock for all rates."
-        rates = [systems.models.Rate(5), systems.models.Conversion(0.25), systems.models.Leak(0.25)]
+        rates = [
+            systems.models.Rate(5),
+            systems.models.Conversion(0.25),
+            systems.models.Leak(0.25),
+        ]
         for rate in rates:
             m = systems.models.Model("Maximum")
             a = m.stock("a", systems.models.Formula("100"))
@@ -52,11 +57,11 @@ class TestModels(unittest.TestCase):
         m.flow(a, b, systems.models.Conversion(f_rate))
         results = m.run(rounds=3)
         final = results[-1]
-        self.assertEqual(b_max, final['b'])
+        self.assertEqual(b_max, final["b"])
 
         # 10 - ((1 / 0.5) * 3) = 4
         a_expected = a_initial - ((1 / f_rate) * b_max)
-        self.assertEqual(a_expected, final['a'])
+        self.assertEqual(a_expected, final["a"])
 
     def test_stock_maximum_leak(self):
         m = systems.models.Model("Maximum")
@@ -67,31 +72,31 @@ class TestModels(unittest.TestCase):
         m.flow(a, b, systems.models.Leak(0.5))
         results = m.run(rounds=2)
         final = results[-1]
-        self.assertEqual(b_max, final['b'])
-        self.assertEqual(a_initial - b_max, final['a'])
+        self.assertEqual(b_max, final["b"])
+        self.assertEqual(a_initial - b_max, final["a"])
 
     def test_stock_minimums(self):
         "Stocks should never dip below their minimum value."
         m = systems.models.Model("Minimum")
         a = m.stock("a", systems.models.Formula(2))
         b = m.stock("b", systems.models.Formula(0))
-        m.flow(a,b, systems.models.Rate(1))
+        m.flow(a, b, systems.models.Rate(1))
         results = m.run(rounds=5)
         final = results[-1]
-        self.assertEqual(0, final['a'])
-        self.assertEqual(2, final['b'])
+        self.assertEqual(0, final["a"])
+        self.assertEqual(2, final["b"])
 
     def test_stock_negative_flows(self):
         "Stocks should never dip below their minimum value."
         m = systems.models.Model("Minimum")
-        c = m.stock("c", systems.models.Formula(2))
+        m.stock("c", systems.models.Formula(2))
         a = m.stock("a", systems.models.Formula(5))
         b = m.stock("b", systems.models.Formula(0))
-        m.flow(a,b, systems.models.Rate("c"))
+        m.flow(a, b, systems.models.Rate("c"))
         results = m.run(rounds=5)
         final = results[-1]
-        self.assertEqual(0, final['a'])
-        self.assertEqual(5, final['b'])
+        self.assertEqual(0, final["a"])
+        self.assertEqual(5, final["b"])
 
     def test_partial_fulfillment_rate(self):
         m = systems.models.Model("Partial")
@@ -102,23 +107,23 @@ class TestModels(unittest.TestCase):
 
         results = m.run(rounds=3)
         final = results[-1]
-        self.assertEqual(0, final['a'])
-        self.assertEqual(5, final['b'])
+        self.assertEqual(0, final["a"])
+        self.assertEqual(5, final["b"])
 
     def test_formula_rate(self):
         m = systems.models.Model("Maximum")
         a = m.infinite_stock("a")
         b = m.stock("b")
         c = m.stock("c")
-        d = m.stock("d", systems.models.Formula(3))
+        m.stock("d", systems.models.Formula(3))
 
         systems.parse.parse_flow(m, a, b, "d * 2")
         systems.parse.parse_flow(m, b, c, "d")
 
         results = m.run(rounds=3)
         final = results[-1]
-        self.assertEqual(12, final['b'])
-        self.assertEqual(6, final['c'])
+        self.assertEqual(12, final["b"])
+        self.assertEqual(6, final["c"])
 
 
 class TestFormula(unittest.TestCase):
@@ -135,7 +140,7 @@ class TestFormula(unittest.TestCase):
             self.assertEqual(case_out, formula.compute())
 
     def test_reference_formulas(self):
-        state = {'a': 10, 'b': 5, 'c': 0}
+        state = {"a": 10, "b": 5, "c": 0}
         cases = [
             ("a", 10),
             ("b", 5),

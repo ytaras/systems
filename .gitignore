@@ -2,6 +2,10 @@ __pycache__
 *~
 *pyc
 env/
+.venv/
+.devbox/
+.ruff_cache/
+.ipynb_checkpoints/
 systems.egg-info/
 build/
 dist/

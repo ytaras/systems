@@ -1,42 +1,42 @@
+import pprint
 import re
 import sys
-import pprint
-import systems.errors
 
+import systems.errors
 
 NEWLINE = "\n"
 WHITESPACE = " "
-START_INFINITE_STOCK = '['
-END_INFINITE_STOCK = ']'
-START_PAREN = START_PARAMETER_SET = '('
-END_PAREN = END_PARAMETER_SET = ')'
-FLOW_DIRECTION = '>'
-FLOW_DELIMITER = '@'
-COMMENT = '#'
-INFINITY = 'inf'
+START_INFINITE_STOCK = "["
+END_INFINITE_STOCK = "]"
+START_PAREN = START_PARAMETER_SET = "("
+END_PAREN = END_PARAMETER_SET = ")"
+FLOW_DIRECTION = ">"
+FLOW_DELIMITER = "@"
+COMMENT = "#"
+INFINITY = "inf"
 
-TOKEN_WHITESPACE = 'whitespace'
-TOKEN_LINES = 'lines'
-TOKEN_LINE = 'line'
-TOKEN_NAME = 'name'
-TOKEN_STOCK = 'stock'
-TOKEN_STOCK_INFINITE = 'infinite_stock'
-TOKEN_FLOW = 'flow'
-TOKEN_FLOW_DIRECTION = 'flow_direction'
-TOKEN_FLOW_DELIMITER = 'flow_delimiter'
-TOKEN_PARAMS = 'params'
-TOKEN_WHOLE = 'whole'
-TOKEN_DECIMAL = 'decimal'
-TOKEN_INFINITY = 'inf'
-TOKEN_REFERENCE = 'reference'
-TOKEN_FORMULA = 'formula'
-TOKEN_OP = 'operation'
-TOKEN_COMMENT = 'comment'
+TOKEN_WHITESPACE = "whitespace"
+TOKEN_LINES = "lines"
+TOKEN_LINE = "line"
+TOKEN_NAME = "name"
+TOKEN_STOCK = "stock"
+TOKEN_STOCK_INFINITE = "infinite_stock"
+TOKEN_FLOW = "flow"
+TOKEN_FLOW_DIRECTION = "flow_direction"
+TOKEN_FLOW_DELIMITER = "flow_delimiter"
+TOKEN_PARAMS = "params"
+TOKEN_WHOLE = "whole"
+TOKEN_DECIMAL = "decimal"
+TOKEN_INFINITY = "inf"
+TOKEN_REFERENCE = "reference"
+TOKEN_FORMULA = "formula"
+TOKEN_OP = "operation"
+TOKEN_COMMENT = "comment"
 
-LEGAL_STOCK_NAME = '[a-zA-Z][a-zA-Z0-9_]*'
-PARAM_WHOLE = '\-?[0-9]+'
-PARAM_DECIMAL = '[0-9]+\.[0-9]+'
-OPERATIONS = '[\/\+\-\*]'
+LEGAL_STOCK_NAME = "[a-zA-Z][a-zA-Z0-9_]*"
+PARAM_WHOLE = r"\-?[0-9]+"
+PARAM_DECIMAL = r"[0-9]+\.[0-9]+"
+OPERATIONS = r"[\/\+\-\*]"
 
 
 def lex_value(txt):
@@ -87,10 +87,11 @@ def lex_parameters(txt):
         return (TOKEN_PARAMS, tuple())
     elif txt.startswith(START_PARAMETER_SET) and txt.endswith(END_PARAMETER_SET):
         txt = txt[1:-1]
-        params = txt.split(',')
+        params = txt.split(",")
         return (TOKEN_PARAMS, tuple([lex_formula(x) for x in params]))
     else:
         raise systems.errors.InvalidParameters(txt)
+
 
 def lex_caller(token, txt):
     txt = txt.strip()
@@ -99,13 +100,16 @@ def lex_caller(token, txt):
         raise systems.errors.IllegalStockName(txt, LEGAL_STOCK_NAME)
 
     name = match.group(0)
-    rest = txt[match.end(0):]
+    rest = txt[match.end(0) :]
 
-    if rest != "" and not (rest.startswith(START_PARAMETER_SET) and rest.endswith(END_PARAMETER_SET)):
+    if rest != "" and not (
+        rest.startswith(START_PARAMETER_SET) and rest.endswith(END_PARAMETER_SET)
+    ):
         raise systems.errors.IllegalStockName(txt, LEGAL_STOCK_NAME)
 
     params = lex_parameters(rest)
     return (token, name, params)
+
 
 def lex_stock(txt):
     txt = txt.strip()
@@ -119,15 +123,19 @@ def lex_flow(txt):
     # coercing flow parameters into same format as stock
     # parameters, which admittedly does feel like a bit of
     # a crummy hack
-    #txt = '(' + txt.strip() + ')'
+    # txt = '(' + txt.strip() + ')'
 
     txt = txt.strip()
 
     match = re.match(LEGAL_STOCK_NAME, txt)
-    if match and txt[len(match.group(0)):].startswith(START_PARAMETER_SET) and txt.endswith(END_PARAMETER_SET):
+    if (
+        match
+        and txt[len(match.group(0)) :].startswith(START_PARAMETER_SET)
+        and txt.endswith(END_PARAMETER_SET)
+    ):
         return lex_caller(TOKEN_FLOW, txt)
     else:
-        return (TOKEN_FLOW, '', lex_parameters('('+txt+')'))
+        return (TOKEN_FLOW, "", lex_parameters("(" + txt + ")"))
 
 
 def lex(txt):
@@ -142,7 +150,6 @@ def lex(txt):
 
     line_num = 0
     for c in txt[1:]:
-        prev = char_buff[-1]
         if c == COMMENT and not line:
             parsing = TOKEN_COMMENT
         elif parsing == TOKEN_COMMENT:
@@ -204,7 +211,15 @@ def readable(token, class_str=None):
     elif kind == TOKEN_LINE:
         line_tokens = token[2]
         return " ".join([readable(x) for x in line_tokens])
-    elif kind in [TOKEN_FLOW_DIRECTION, TOKEN_FLOW_DELIMITER, TOKEN_OP, TOKEN_COMMENT, TOKEN_DECIMAL, TOKEN_WHOLE, TOKEN_REFERENCE]:
+    elif kind in [
+        TOKEN_FLOW_DIRECTION,
+        TOKEN_FLOW_DELIMITER,
+        TOKEN_OP,
+        TOKEN_COMMENT,
+        TOKEN_DECIMAL,
+        TOKEN_WHOLE,
+        TOKEN_REFERENCE,
+    ]:
         return token[1]
     elif kind == TOKEN_PARAMS:
         params = token[1]

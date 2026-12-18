@@ -1,11 +1,23 @@
+.PHONY: develop env test lint format check clean
+
 develop:
-	./env/bin/python setup.py develop
+	uv sync --locked
 
 env:
-	python3 -m venv ./env
+	uv sync --locked
 
 test:
-	python3 -m unittest tests/test_*.py
+	uv run --locked python -m unittest discover -s tests -v
+
+lint:
+	uv run --locked ruff check .
+
+format:
+	uv run --locked ruff format .
+
+check: lint
+	uv run --locked ruff format --check .
+	uv run --locked python -m unittest discover -s tests -v
 
 clean:
 	rm *~ *.pyc

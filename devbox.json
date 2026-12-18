@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/main/.schema/devbox.schema.json",
+  "packages": [
+    "uv@latest",
+    "graphviz@latest"
+  ],
+  "env": {
+    "UV_MANAGED_PYTHON": "1"
+  },
+  "shell": {
+    "scripts": {
+      "test":      "uv run --locked python -m unittest discover -s tests -v",
+      "lint":      "uv run --locked ruff check .",
+      "format":    "uv run --locked ruff format .",
+      "check":     ["uv run --locked ruff check .", "uv run --locked ruff format --check .", "uv run --locked python -m unittest discover -s tests -v"],
+      "notebooks": "uv run --locked --group notebooks jupyter lab"
+    }
+  }
+}

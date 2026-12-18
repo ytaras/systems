@@ -1,7 +1,9 @@
 """
 Tools for formatting lexed tokens into full format.
 """
+
 import sys
+
 import systems.lexer
 
 
