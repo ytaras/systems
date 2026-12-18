@@ -13136,12 +13136,12 @@ div#notebook {
 <div class="inner_cell">
     <div class="input_area">
 <div class=" highlight hl-ipython3"><pre><span></span><span class="n">spec</span> <span class="o">=</span> <span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">[Hires] &gt; Developers(10) @ 5</span>
-<span class="s2">[Plans] &gt; Changes @ (Developers-Incidents) * 2</span>
+<span class="s2">[Hires] &gt; Developers(10) @ Rate(5)</span>
+<span class="s2">[Plans] &gt; Changes @ Rate((Developers-Incidents) * 2)</span>
 <span class="s2">Changes &gt; Latent(1000) @ Conversion(1 / (1 + Remediated))</span>
-<span class="s2">Latent &gt; Incidents @ 10</span>
+<span class="s2">Latent &gt; Incidents @ Rate(10)</span>
 <span class="s2">Incidents &gt; Mitigated @ Rate(1 + (Developers / 100))</span>
-<span class="s2">Mitigated &gt; Remediated @ 1</span>
+<span class="s2">Mitigated &gt; Remediated @ Rate(1)</span>
 <span class="s2">&quot;&quot;&quot;</span>
 <span class="n">model</span> <span class="o">=</span> <span class="n">parse</span><span class="p">(</span><span class="n">spec</span><span class="p">)</span>
 </pre></div>

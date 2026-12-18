@@ -16,15 +16,15 @@ from systems.errors import (
 EXAMPLE_FULL = """
 # ignore this comment
 # ignore this comment too
-[a] > b @ 25
-b > c @ 0.5
+[a] > b @ Rate(25)
+b > c @ Conversion(0.5)
 c > d @ Leak(0.5)
-d > [e] @ 1.0
+d > [e] @ Conversion(1.0)
 """
 
 EXAMPLE_MAXIMUM = """
-[a] > b @ 10
-b(0, 5) > c(0, 10) @ 5
+[a] > b @ Rate(10)
+b(0, 5) > c(0, 10) @ Rate(5)
 """
 
 
@@ -46,10 +46,10 @@ class TestParse(unittest.TestCase):
                 self.assertEqual(value, stock.initial.compute())
 
     def test_parse_complex_formula(self):
-        spec = """[Hires] > Developers @ 1
-        [Ideas] > Projects   @ Developers / (Projects+1)
-        Projects > Started   @ Developers - (Started+1)
-        Started > Finished   @ Developers"""
+        spec = """[Hires] > Developers @ Rate(1)
+        [Ideas] > Projects   @ Rate(Developers / (Projects+1))
+        Projects > Started   @ Rate(Developers - (Started+1))
+        Started > Finished   @ Rate(Developers)"""
         model = parse.parse(spec)
 
         names = ["Hires", "Developers", "Ideas", "Projects", "Started", "Finished"]
@@ -70,8 +70,8 @@ class TestParse(unittest.TestCase):
 
     def test_parsing_infinity(self):
         txt = """
-        pi_a(100, inf) > pi_b @ 10
-        pi_b > [pi_c] @ 5
+        pi_a(100, inf) > pi_b @ Rate(10)
+        pi_b > [pi_c] @ Rate(5)
         """
         model = parse.parse(txt)
         results = model.run(rounds=5)
@@ -81,9 +81,9 @@ class TestParse(unittest.TestCase):
 
     def test_parse_invalid_int_or_float(self):
         txt = """
-        c > d @ 1
-        d > e @ 3
-        [a] > b @ hi
+        c > d @ Rate(1)
+        d > e @ Rate(3)
+        [a] > b @ Rate(hi)
 
         """
         with self.assertRaises(InvalidFormula):
@@ -133,8 +133,8 @@ class TestParse(unittest.TestCase):
 
     def test_conflicting_stock_values(self):
         txt = """
-        a(10) > b @ 1
-        b > a(5) @ 2
+        a(10) > b @ Rate(1)
+        b > a(5) @ Rate(2)
         """
         with self.assertRaises(ConflictingValues) as cv:
             parse.parse(txt, tracebacks=False)
@@ -148,8 +148,8 @@ class TestParse(unittest.TestCase):
         b(2)
         c(3, 5)
 
-        a > b @ 1
-        b > c @ 2
+        a > b @ Rate(1)
+        b > c @ Rate(2)
         """
         m = parse.parse(txt)
         m.run()
@@ -203,9 +203,10 @@ class TestParseFlow(unittest.TestCase):
 
     def test_parse_flow(self):
         opts = [
-            ("1", "Rate", 1),
             ("Rate(1)", "Rate", 1),
-            ("0.1", "Conversion", 0.1),
+            ("Rate(1.0)", "Rate", 1.0),
+            ("Rate((0.5))", "Rate", 0.5),
+            ("Conversion(1)", "Conversion", 1),
             ("Conversion(0.1)", "Conversion", 0.1),
             ("leak(0.1)", "Leak", 0.1),
         ]
@@ -219,9 +220,9 @@ class TestParseFlow(unittest.TestCase):
 
     def test_parse_formula(self):
         opts = [
-            ("Source * 2", "Rate"),
-            ("Source * Source", "Rate"),
-            ("Source + Source", "Rate"),
+            ("Rate(Source * 2)", "Rate"),
+            ("Rate(Source * Source)", "Rate"),
+            ("Rate(Source + Source)", "Rate"),
         ]
         for txt, kind in opts:
             m = systems.models.Model("TestParseStock")
@@ -242,7 +243,29 @@ class TestParseFlow(unittest.TestCase):
             source = m.stock("source")
             destination = m.stock("destination")
             with self.assertRaises(InvalidFormula):
-                parse.parse_flow(m, source, destination, txt)
+                parse.parse_flow(m, source, destination, f"Rate({txt})")
+
+    def test_reject_implicit_flows(self):
+        model = systems.models.Model("ExplicitFlows")
+        source = model.stock("Source")
+        destination = model.stock("Destination")
+        for expression in ("5", "0.5", "(0.5)", "Source", "Source * 2", "", "Rate"):
+            with self.subTest(expression=expression):
+                with self.assertRaisesRegex(
+                    systems.errors.ParseException,
+                    r"must use Rate\(\.\.\.\), Conversion\(\.\.\.\), or Leak\(\.\.\.\)",
+                ):
+                    parse.parse(
+                        f"Source(10) > Destination @ {expression}", tracebacks=False
+                    )
+                with self.assertRaises(systems.errors.ParseException):
+                    parse.parse_flow(model, source, destination, expression)
+
+    def test_explicit_flow_formatting(self):
+        spec = "Source(10) > Destination @ Rate(0.5)"
+        formatted = systems.lexer.readable(systems.lexer.lex(spec))
+        self.assertIn("@ Rate(0.5)", formatted)
+        self.assertEqual(9.5, parse.parse(formatted).run(1)[-1]["Source"])
 
     def test_invalid_flows(self):
         m = systems.models.Model("TestParseStock")

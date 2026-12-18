@@ -103,7 +103,7 @@ class TestModels(unittest.TestCase):
         a = m.stock("a", systems.models.Formula(5))
         b = m.stock("b", systems.models.Formula(0))
 
-        systems.parse.parse_flow(m, a, b, "10")
+        systems.parse.parse_flow(m, a, b, "Rate(10)")
 
         results = m.run(rounds=3)
         final = results[-1]
@@ -117,8 +117,8 @@ class TestModels(unittest.TestCase):
         c = m.stock("c")
         m.stock("d", systems.models.Formula(3))
 
-        systems.parse.parse_flow(m, a, b, "d * 2")
-        systems.parse.parse_flow(m, b, c, "d")
+        systems.parse.parse_flow(m, a, b, "Rate(d * 2)")
+        systems.parse.parse_flow(m, b, c, "Rate(d)")
 
         results = m.run(rounds=3)
         final = results[-1]

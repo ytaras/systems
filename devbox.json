@@ -9,10 +9,10 @@
   },
   "shell": {
     "scripts": {
-      "test":      "uv run --locked python -m unittest discover -s tests -v",
+      "test":      "uv run --locked --group notebooks python -m unittest discover -s tests -v",
       "lint":      "uv run --locked ruff check .",
       "format":    "uv run --locked ruff format .",
-      "check":     ["uv run --locked ruff check .", "uv run --locked ruff format --check .", "uv run --locked python -m unittest discover -s tests -v"],
+      "check":     ["uv run --locked ruff check .", "uv run --locked ruff format --check .", "uv run --locked --group notebooks python -m unittest discover -s tests -v"],
       "notebooks": "uv run --locked --group notebooks jupyter lab"
     }
   }

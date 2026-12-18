@@ -120,11 +120,6 @@ def lex_stock(txt):
 
 
 def lex_flow(txt):
-    # coercing flow parameters into same format as stock
-    # parameters, which admittedly does feel like a bit of
-    # a crummy hack
-    # txt = '(' + txt.strip() + ')'
-
     txt = txt.strip()
 
     match = re.match(LEGAL_STOCK_NAME, txt)
@@ -134,8 +129,9 @@ def lex_flow(txt):
         and txt.endswith(END_PARAMETER_SET)
     ):
         return lex_caller(TOKEN_FLOW, txt)
-    else:
-        return (TOKEN_FLOW, "", lex_parameters("(" + txt + ")"))
+    raise systems.errors.ParseException(
+        f"flow {txt!r} must use Rate(...), Conversion(...), or Leak(...)"
+    )
 
 
 def lex(txt):
@@ -176,8 +172,7 @@ def lex(txt):
                 char_buff = WHITESPACE
         elif parsing == TOKEN_FLOW:
             if c == NEWLINE:
-                if char_buff != WHITESPACE:
-                    line.append(lex_flow(char_buff))
+                line.append(lex_flow(char_buff))
                 char_buff = WHITESPACE
 
         if c == NEWLINE:

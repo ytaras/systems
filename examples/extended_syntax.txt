@@ -6,7 +6,7 @@ MgrRecruiter(1, Recruiter)
 Recruiter > EngRecruiter @ Rate(Recruiter * 2)
 Recruiter > MgrRecruiter @ Rate(Recruiter * 1)
 
-[Candidate] > Hire @ Recruiter * 3
+[Candidate] > Hire @ Rate(Recruiter * 3)
 
 Hire > Departure @ Leak(0.1)
-Departure > [Departed] @ 1.0
+Departure > [Departed] @ Conversion(1.0)

@@ -1534,6 +1534,8 @@ notebooks = [
     { name = "jupyter-bokeh" },
     { name = "jupyterlab" },
     { name = "matplotlib" },
+    { name = "nbclient" },
+    { name = "nbformat" },
     { name = "pandas" },
 ]
 
@@ -1547,6 +1549,8 @@ notebooks = [
     { name = "jupyter-bokeh", specifier = ">=4.1,<5" },
     { name = "jupyterlab", specifier = ">=4.7,<5" },
     { name = "matplotlib", specifier = ">=3.11,<4" },
+    { name = "nbclient", specifier = ">=0.11,<0.12" },
+    { name = "nbformat", specifier = ">=5.11,<6" },
     { name = "pandas", specifier = ">=3.1,<4" },
 ]
 

@@ -7,7 +7,7 @@ env:
 	uv sync --locked
 
 test:
-	uv run --locked python -m unittest discover -s tests -v
+	uv run --locked --group notebooks python -m unittest discover -s tests -v
 
 lint:
 	uv run --locked ruff check .
@@ -17,7 +17,7 @@ format:
 
 check: lint
 	uv run --locked ruff format --check .
-	uv run --locked python -m unittest discover -s tests -v
+	uv run --locked --group notebooks python -m unittest discover -s tests -v
 
 clean:
 	rm *~ *.pyc

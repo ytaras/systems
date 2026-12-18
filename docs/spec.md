@@ -55,35 +55,35 @@ For example, this would have both `a` and `b` would initialize at zero,
 and both would have infinite maximum values, in addition there would be
 a flow of one unit per round from `a` to `b` (assuming that `a` is above zero):
 
-    a > b @ 1
+    a > b @ Rate(1)
 
 In the above example, `a` has an initial value of zero, so it would never
 do anything. Most working systems address that problem by starting with
 an infinite stock:
 
-    [a] >  b  @ 5
-     b  > [c] @ 3
+    [a] >  b  @ Rate(5)
+     b  > [c] @ Rate(3)
 
 In the above, `a` and `c` would be infinite, and `b` would start
 with a value of zero. You can also solve the empty start problem
 by specifying non-zero initial values for your stocks:
 
-    a(10) > b(3)  @ 5
-    b     > c(12) @ 1
+    a(10) > b(3)  @ Rate(5)
+    b     > c(12) @ Rate(1)
     c     > a
 
 In this example, `a` is initialized at 10, `b` at 3, and `c` at 12.
 Note that you don't have to set the value at first reference. It is legal
 to initialize a value at a later definition of a stock, e.g. this is fine:
 
-    a(1) > b @ 5
-    b(2) > c @ 3
-    c(3) > a @ 1
+    a(1) > b @ Rate(5)
+    b(2) > c @ Rate(3)
+    c(3) > a @ Rate(1)
 
 However, it *is* illegal to initialize the same stock multiple times.
 
-    a(1) > b(2) @ 1
-    b(3) > a    @ 1
+    a(1) > b(2) @ Rate(1)
+    b(3) > a    @ Rate(1)
 
 This will throw an error, because you can't initialize `b` twice with different values!
 
@@ -93,10 +93,20 @@ Each line specifies two nodes and the link between them. Links are described
 following the `@` character. The most common type of flow is a `rate`, which
 is a fixed transfer of values in one stock to another.
 
+After `@`, a flow must explicitly use `Rate(formula)`, `Conversion(formula)`,
+or `Leak(formula)`. Names are case-insensitive. Bare numbers and expressions
+such as `@ 5`, `@ 0.5`, and `@ Recruiters * 3` are rejected; the numeric
+spelling never selects the flow kind. Ordinary numbers in stock parameters
+and formulas remain valid, including `Rate(0.5)` and `Conversion(1)`.
+
+To migrate older models, wrap integer literals and expressions in `Rate(...)`,
+and single decimal literals in `Conversion(...)` to preserve their previous
+behavior. Parenthesized decimals previously selected Rate, so migrate
+`@ (0.5)` to `@ Rate((0.5))`. This change does not alter statements without `@`.
+See [ADR-0001](adr/0001-explicit-flow-kinds.md) for the decision.
+
 For example, moving two units per round between `a` and `b`:
 
-    # these are equivalent
-    a > b @ 2
     a > b @ Rate(2)
 
 Up to two units will be transfered from `a` to `b` each round.
@@ -105,8 +115,6 @@ Another common kind of flow is the `conversion` flow, which takes
 the entire contents of the source stock and multiplies that value
 against the conversion rate, adding the result to the next flow.
 
-    # these are equivalent
-    a(10) > b @ 0.5
     a(10) > b @ Conversion(0.5)
 
 The above would multiple `0.5` against `10` and move `5` units to `b`,
@@ -130,8 +138,8 @@ Any flow value, initial value and maximum value can be a formula:
 
     Recruiters(3)
     Engineers(Managers * 4, Managers * 8)
-    [Candidates] > Engineers @ Recruiters * 6
-    [Candidates] > Managers  @ Recruiters * 3
+    [Candidates] > Engineers @ Rate(Recruiters * 6)
+    [Candidates] > Managers  @ Rate(Recruiters * 3)
 
 The above system shows that `Engineers` has an initial value of `Managers * 4`,
 a maximum value of `Managers * 8` and then shows that both `Engineers` and `Managers`

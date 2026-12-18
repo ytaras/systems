@@ -9,14 +9,14 @@ Also see the [Jupyter notebook example](../notebooks/hiring.ipynb) for another e
 Let's say you wanted to describe your hiring funnel and retention
 for a rapidly growing company, you could do so via:
 
-     [PossibleRecruiters] > Recruiters(10, 15) @ 1
-     [Candidates] > PhoneScreens @ Recruiters * 3
-     PhoneScreens > Onsites      @ 0.5
-     Onsites      > Offers       @ 0.5
-     Offers       > Hires        @ 0.5
-     Hires        > Employees    @ 1.0
+     [PossibleRecruiters] > Recruiters(10, 15) @ Rate(1)
+     [Candidates] > PhoneScreens @ Rate(Recruiters * 3)
+     PhoneScreens > Onsites      @ Conversion(0.5)
+     Onsites      > Offers       @ Conversion(0.5)
+     Offers       > Hires        @ Conversion(0.5)
+     Hires        > Employees    @ Conversion(1.0)
      Employees    > Departures   @ Leak(0.1)
-     Departures   > [Departed]   @ 1.0
+     Departures   > [Departed]   @ Conversion(1.0)
 
 Note that you're able to refer to the value of `Recruiters` when specifying
 the size of the flow between `Candidates` and `PhoneScreens`. This allows you
@@ -44,4 +44,3 @@ You can also get the output as CSV:
     cat examples/links.txt | systems-run -r10 --csv
 
 Which you could... load into a spreadsheet or something to graph!
-

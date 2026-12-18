@@ -16,7 +16,7 @@ Follow the installation instructions below, then write a system definition
 such as:
 
     Start(10)
-    Start  > Middle @ 2
+    Start  > Middle @ Rate(2)
     Middle > End
 
 You can then evaluate your system (use `--csv` for an importable format):
@@ -44,7 +44,7 @@ For example:
         return model, results
 
     spec = """Start(10)
-    Start  > Middle @ 2
+    Start  > Middle @ Rate(2)
     Middle > End"""
     
     model, results = results_for_spec(spec, 10)
@@ -87,9 +87,16 @@ commands with `uv run` (for example, `uv run systems-run -r 3 < examples/hiring.
 
 Run tests via:
 
-    uv run --locked python -m unittest discover -s tests -v
+    devbox run test
 
-Or run `devbox run test` without entering a shell.
+This runs unit tests, all five valid example models (simulation, HTML and
+Graphviz SVG rendering), and every notebook cell in fresh Python kernels.
+Notebook outputs are verified in memory without rewriting the saved notebooks.
+The notebook dependency group is installed automatically; Devbox provides `dot`.
+Intentionally invalid example fixtures are not part of the valid-model smoke tests.
+Inside a Devbox shell, run `make test` or:
+
+    uv run --locked --group notebooks python -m unittest discover -s tests -v
 
 Ruff handles linting, import sorting and formatting, including the notebooks:
 
@@ -97,13 +104,14 @@ Ruff handles linting, import sorting and formatting, including the notebooks:
     devbox run format
     devbox run check
 
-`check` runs lint, checks formatting without modifying files, and runs tests.
+`check` runs lint, checks formatting without modifying files, and runs the full
+test suite, including examples and notebooks.
 Inside a Devbox shell, the equivalent Make targets are `make lint`,
 `make format` and `make check`.
 
 Or run a single test via:
 
-    uv run --locked python -m unittest discover -s tests -k test_parse_complex_formula -v
+    uv run --locked --group notebooks python -m unittest discover -s tests -k test_parse_complex_formula -v
 
 Please open an Github issue if you run into any problems!
 
@@ -165,8 +173,8 @@ be used for ensuring a consistent house formatting style for your diagrams.
 messages instead of surfacing the tokens to humans when errors arise.)
 
     $ uv run systems-fmt < examples/hiring.txt
-    [Candidates] > PhoneScreens @ 25
-    PhoneScreens > Onsites @ 0.5
+    [Candidates] > PhoneScreens @ Rate(25)
+    PhoneScreens > Onsites @ Conversion(0.5)
     # etc etc
 
 `systems-lex` generates the tokens for a given system file.
@@ -180,14 +188,14 @@ for other kinds of debugging:
          1,
          [('comment', '# wrap with [] to indicate an infinite stock that')]),
         ('line', 2, [('comment', "# isn't included in each table")]),
-	('line', 3, [('comment', '# integers are implicitly steady rates')]),
+	('line', 3, [('comment', '# Rate transfers a fixed quantity per round')]),
 	('line',
 	 4,
          [('infinite_stock', 'Candidates', ('params', [])),
 	  ('flow_direction', '>'),
           ('stock', 'PhoneScreens', ('params', ())),
           ('flow_delimiter', '@'),
-          ('flow', '', ('params', (('formula', [('whole', '25')]),)))]),
+          ('flow', 'Rate', ('params', (('formula', [('whole', '25')]),)))]),
 	...
       ]
     )
@@ -199,13 +207,17 @@ The parser will do its best to give you a useful error message.
 For example, if you're missing delimiters:
 
     uv run systems-run < examples/no_delim.txt
-    line 1 is missing delimiter '>': "[a] < b @ 25"
+    line 1 is missing delimiter '>': "[a] < b @ Rate(25)"
 
 At worst, it will give you the line number and line that is
 creating an issue:
 
     uv run systems-run < examples/invalid_flow.txt
-    line 1 could not be parsed: "a > b @ 0..2"
+    line 1 could not be parsed: "a > b @ Rate(0..2)"
+
+Bare flow values are rejected with a migration hint:
+
+    flow '5' must use Rate(...), Conversion(...), or Leak(...)
 
 ## Uploading distribution
 
@@ -280,35 +292,35 @@ For example, this would have both `a` and `b` would initialize at zero,
 and both would have infinite maximum values, in addition there would be
 a flow of one unit per round from `a` to `b` (assuming that `a` is above zero):
 
-    a > b @ 1
+    a > b @ Rate(1)
 
 In the above example, `a` has an initial value of zero, so it would never
 do anything. Most working systems address that problem by starting with
 an infinite stock:
 
-    [a] >  b  @ 5
-     b  > [c] @ 3
+    [a] >  b  @ Rate(5)
+     b  > [c] @ Rate(3)
 
 In the above, `a` and `c` would be infinite, and `b` would start
 with a value of zero. You can also solve the empty start problem
 by specifying non-zero initial values for your stocks:
 
-    a(10) > b(3)  @ 5
-    b     > c(12) @ 1
+    a(10) > b(3)  @ Rate(5)
+    b     > c(12) @ Rate(1)
     c     > a
 
 In this example, `a` is initialized at 10, `b` at 3, and `c` at 12.
 Note that you don't have to set the value at first reference. It is legal
 to initialize a value at a later definition of a stock, e.g. this is fine:
 
-    a(1) > b @ 5
-    b(2) > c @ 3
-    c(3) > a @ 1
+    a(1) > b @ Rate(5)
+    b(2) > c @ Rate(3)
+    c(3) > a @ Rate(1)
 
 However, it *is* illegal to initialize the same stock multiple times.
 
-    a(1) > b(2) @ 1
-    b(3) > a    @ 1
+    a(1) > b(2) @ Rate(1)
+    b(3) > a    @ Rate(1)
 
 This will throw an error, because you can't initialize `b` twice with different values!
 
@@ -318,10 +330,20 @@ Each line specifies two nodes and the link between them. Links are described
 following the `@` character. The most common type of flow is a `rate`, which
 is a fixed transfer of values in one stock to another.
 
+After `@`, a flow must explicitly use `Rate(formula)`, `Conversion(formula)`,
+or `Leak(formula)`. Names are case-insensitive. Bare numbers and expressions
+such as `@ 5`, `@ 0.5`, and `@ Recruiters * 3` are rejected; the numeric
+spelling never selects the flow kind. Ordinary numbers in stock parameters
+and formulas remain valid, including `Rate(0.5)` and `Conversion(1)`.
+
+To migrate older models, wrap integer literals and expressions in `Rate(...)`,
+and single decimal literals in `Conversion(...)` to preserve their previous
+behavior. Parenthesized decimals previously selected Rate, so migrate
+`@ (0.5)` to `@ Rate((0.5))`. This change does not alter statements without `@`.
+See [ADR-0001](docs/adr/0001-explicit-flow-kinds.md) for the decision.
+
 For example, moving two units per round between `a` and `b`:
 
-    # these are equivalent
-    a > b @ 2
     a > b @ Rate(2)
 
 Up to two units will be transfered from `a` to `b` each round.
@@ -330,8 +352,6 @@ Another common kind of flow is the `conversion` flow, which takes
 the entire contents of the source stock and multiplies that value
 against the conversion rate, adding the result to the next flow.
 
-    # these are equivalent
-    a(10) > b @ 0.5
     a(10) > b @ Conversion(0.5)
 
 The above would multiple `0.5` against `10` and move `5` units to `b`,
@@ -355,8 +375,8 @@ Any flow value, initial value and maximum value can be a formula:
 
     Recruiters(3)
     Engineers(Managers * 4, Managers * 8)
-    [Candidates] > Engineers @ Recruiters * 6
-    [Candidates] > Managers  @ Recruiters * 3
+    [Candidates] > Engineers @ Rate(Recruiters * 6)
+    [Candidates] > Managers  @ Rate(Recruiters * 3)
 
 The above system shows that `Engineers` has an initial value of `Managers * 4`,
 a maximum value of `Managers * 8` and then shows that both `Engineers` and `Managers`
